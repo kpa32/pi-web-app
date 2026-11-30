@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
 
         // 消费 ime 后继续下发（而不是返回 CONSUMED），避免 WebView 键盘留白异常
         WindowInsetsCompat.Builder(insets)
-            .setInsets(WindowInsetsCompat.Type.ime(), Insets(0, 0, 0, 0))
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
             .build()
     }
 

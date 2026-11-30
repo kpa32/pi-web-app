@@ -99,10 +99,14 @@ fun SettingsScreen(
 
     val urlKeyboard = KeyboardOptions(
         keyboardType = KeyboardType.Uri,
-        keyboardCapitalization = KeyboardCapitalization.None,
+        capitalization = KeyboardCapitalization.None,
         autoCorrect = false
     )
-    val numberKeyboard = KeyboardOptions(keyboardType = KeyboardType.Number)
+    val numberKeyboard = KeyboardOptions(
+        keyboardType = KeyboardType.Number,
+        capitalization = KeyboardCapitalization.None,
+        autoCorrect = false
+    )
 
     fun draftConfig(): AppConfig = cfg.copy(
         webUrl = webUrl,

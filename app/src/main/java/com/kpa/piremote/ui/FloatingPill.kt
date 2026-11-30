@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -104,7 +104,7 @@ fun FloatingPill(
                                 PointerEventType.Press -> {
                                     dragging = true
                                     movedPx = 0f
-                                    downTime = event.uptimeMillis
+                                    downTime = event.changes.firstOrNull()?.uptimeMillis ?: 0L
                                     lastInteract = System.currentTimeMillis()
                                     idle = false
                                 }
@@ -138,7 +138,7 @@ fun FloatingPill(
                                         lastInteract = System.currentTimeMillis()
                                         idle = false
                                         // 轻点（时间短 + 位移小）= 打开控制面板
-                                        if (event.uptimeMillis - downTime < 350 && movedPx < 24f) {
+                                        if ((event.changes.firstOrNull()?.uptimeMillis ?: 0L) - downTime < 350 && movedPx < 24f) {
                                             onClick()
                                         }
                                     }
