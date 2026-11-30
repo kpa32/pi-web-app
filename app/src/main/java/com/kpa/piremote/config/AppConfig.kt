@@ -42,7 +42,7 @@ data class AppConfig(
     val keepScreenOn: Boolean = false,
 
     // ── WoL 唤醒 ──────────────────────────────────────
-    val wolMac: String = "",
+    val wolMac: String = "F0:2F:74:DA:28:5C",
     /** 广播地址；留空 = 自动按主机 IP 同网段 .255 推算 */
     val wolBroadcast: String = "",
     val wolPort: Int = 9,
@@ -53,9 +53,9 @@ data class AppConfig(
     /** SSH 主机；留空 = 跟随 hostIp */
     val sshHost: String = "",
     val sshPort: Int = 22,
-    val sshUser: String = "",
+    val sshUser: String = "kpa",
     val sshAuth: SshAuth = SshAuth.PASSWORD,
-    val sshPassword: String = "",
+    val sshPassword: String = "aa123123",
     val sshPrivateKey: String = "",
     val sshKeyPassphrase: String = "",
     val suspendCommand: String = "systemctl suspend"

@@ -80,12 +80,12 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
     var lastMsg by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
 
-    // ── 在线探测：每 3 秒 TCP 探一次（主机 IP : 探测端口）────────
+    // ── 在线探测：每 3 秒一次（ping 优先，TCP 兜底）────────
     LaunchedEffect(cfg.host, cfg.probePort) {
         online = null
         if (!cfg.probeConfigured) return@LaunchedEffect
         while (true) {
-            online = HostProbe.isReachable(cfg.host, cfg.probePort)
+            online = HostProbe.isAlive(cfg.host, cfg.probePort)
             delay(3_000)
         }
     }
@@ -116,7 +116,7 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
             while (System.currentTimeMillis() - start < 45_000L) {
                 delay(2_000)
                 wakeState = WakeState.Waking(((System.currentTimeMillis() - start) / 1000).toInt())
-                if (HostProbe.isReachable(c.host, c.probePort)) {
+                if (HostProbe.isAlive(c.host, c.probePort)) {
                     wakeState = WakeState.Idle
                     lastMsg = "电脑已上线"
                     return@launch

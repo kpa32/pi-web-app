@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CropDin
@@ -64,6 +64,8 @@ import kotlinx.coroutines.launch
 /**
  * 分组卡片式设置页：
  * 主机 / 显示与挖孔屏适配（即时生效）/ 局域网唤醒 (WoL) / SSH 挂起（含测试连接）
+ *
+ * 内容不多，用普通 Column + verticalScroll（不用 LazyColumn）。
  */
 @Composable
 fun SettingsScreen(
@@ -131,6 +133,7 @@ fun SettingsScreen(
     Column(
         Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .background(MaterialTheme.colorScheme.background)
     ) {
         // ── 顶栏 ──────────────────────────────────────
@@ -154,218 +157,213 @@ fun SettingsScreen(
             }
         }
 
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        // ── 分组卡片 ─────────────────────────────────
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ── 1. 主机 ─────────────────────────────────
-            item {
-                GroupCard(icon = Icons.Filled.Dns, title = "主机") {
-                    TextField(
-                        value = hostIp,
-                        onValueChange = { hostIp = it },
-                        label = { Text("内网 IP") },
-                        placeholder = { Text("如 192.168.2.13") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = hostKeyboard
-                    )
-                    TextField(
-                        value = probePortText,
-                        onValueChange = {
-                            probePortText = it.filter { c -> c.isDigit() }.take(5)
-                        },
-                        label = { Text("在线探测端口（TCP 连通 = 在线，默认 22）") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = numberKeyboard
-                    )
-                }
+            // 1. 主机
+            GroupCard(icon = Icons.Filled.Dns, title = "主机") {
+                TextField(
+                    value = hostIp,
+                    onValueChange = { hostIp = it },
+                    label = { Text("内网 IP") },
+                    placeholder = { Text("如 192.168.2.13") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = hostKeyboard
+                )
+                TextField(
+                    value = probePortText,
+                    onValueChange = {
+                        probePortText = it.filter { c -> c.isDigit() }.take(5)
+                    },
+                    label = { Text("TCP 兜底探测端口（ping 不可用时用，默认 22）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = numberKeyboard
+                )
             }
 
-            // ── 2. 显示与挖孔屏适配 ─────────────────────
-            item {
-                GroupCard(icon = Icons.Filled.CropDin, title = "显示与挖孔屏适配（即时生效）") {
-                    ModeRow(
-                        selected = cfg.cutoutMode == CutoutMode.IMMERSIVE_SAFE,
-                        label = CutoutMode.IMMERSIVE_SAFE.label
-                    ) { repo.update { it.copy(cutoutMode = CutoutMode.IMMERSIVE_SAFE) } }
-                    ModeRow(
-                        selected = cfg.cutoutMode == CutoutMode.FULL_BLEED,
-                        label = CutoutMode.FULL_BLEED.label
-                    ) { repo.update { it.copy(cutoutMode = CutoutMode.FULL_BLEED) } }
-                    ModeRow(
-                        selected = cfg.cutoutMode == CutoutMode.KEEP_STATUS_BAR,
-                        label = CutoutMode.KEEP_STATUS_BAR.label
-                    ) { repo.update { it.copy(cutoutMode = CutoutMode.KEEP_STATUS_BAR) } }
+            // 2. 显示与挖孔屏适配
+            GroupCard(icon = Icons.Filled.CropDin, title = "显示与挖孔屏适配（即时生效）") {
+                ModeRow(
+                    selected = cfg.cutoutMode == CutoutMode.IMMERSIVE_SAFE,
+                    label = CutoutMode.IMMERSIVE_SAFE.label
+                ) { repo.update { it.copy(cutoutMode = CutoutMode.IMMERSIVE_SAFE) } }
+                ModeRow(
+                    selected = cfg.cutoutMode == CutoutMode.FULL_BLEED,
+                    label = CutoutMode.FULL_BLEED.label
+                ) { repo.update { it.copy(cutoutMode = CutoutMode.FULL_BLEED) } }
+                ModeRow(
+                    selected = cfg.cutoutMode == CutoutMode.KEEP_STATUS_BAR,
+                    label = CutoutMode.KEEP_STATUS_BAR.label
+                ) { repo.update { it.copy(cutoutMode = CutoutMode.KEEP_STATUS_BAR) } }
 
-                    ToggleRow(
-                        label = "保持屏幕常亮",
-                        checked = keepScreenOn,
-                        onCheckedChange = { keepScreenOn = it }
-                    )
-                }
+                ToggleRow(
+                    label = "保持屏幕常亮",
+                    checked = keepScreenOn,
+                    onCheckedChange = { keepScreenOn = it }
+                )
             }
 
-            // ── 3. 局域网唤醒 (WoL) ─────────────────────
-            item {
-                GroupCard(icon = Icons.Filled.Power, title = "局域网唤醒 (WoL)") {
-                    TextField(
-                        value = wolMac,
-                        onValueChange = { wolMac = it },
-                        label = { Text("目标 MAC 地址") },
-                        placeholder = { Text("AA:BB:CC:DD:EE:FF") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+            // 3. 局域网唤醒 (WoL)
+            GroupCard(icon = Icons.Filled.Power, title = "局域网唤醒 (WoL)") {
+                TextField(
+                    value = wolMac,
+                    onValueChange = { wolMac = it },
+                    label = { Text("目标 MAC 地址") },
+                    placeholder = { Text("AA:BB:CC:DD:EE:FF") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (wolMac.isNotBlank() && !WakeOnLan.isValidMac(wolMac)) {
+                    Text(
+                        text = "MAC 格式不正确（12 位十六进制）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
                     )
-                    if (wolMac.isNotBlank() && !WakeOnLan.isValidMac(wolMac)) {
+                }
+                TextField(
+                    value = wolBroadcast,
+                    onValueChange = { wolBroadcast = it },
+                    label = { Text("广播地址") },
+                    placeholder = {
                         Text(
-                            text = "MAC 格式不正确（12 位十六进制）",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
+                            if (draftConfig().effectiveWolBroadcast.isBlank())
+                                "留空 = 自动同网段 .255"
+                            else "留空 = 自动 ${draftConfig().effectiveWolBroadcast}"
                         )
-                    }
-                    TextField(
-                        value = wolBroadcast,
-                        onValueChange = { wolBroadcast = it },
-                        label = { Text("广播地址") },
-                        placeholder = {
-                            Text(
-                                if (draftConfig().effectiveWolBroadcast.isBlank())
-                                    "留空 = 自动同网段 .255"
-                                else "留空 = 自动 ${draftConfig().effectiveWolBroadcast}"
-                            )
-                        },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = hostKeyboard
-                    )
-                    TextField(
-                        value = wolPortText,
-                        onValueChange = {
-                            wolPortText = it.filter { c -> c.isDigit() }.take(5)
-                        },
-                        label = { Text("UDP 端口") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = numberKeyboard
-                    )
-                    ToggleRow(
-                        label = "唤醒后自动轮询等待上线（45 秒）",
-                        checked = wolAutoWait,
-                        onCheckedChange = { wolAutoWait = it }
-                    )
-                }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = hostKeyboard
+                )
+                TextField(
+                    value = wolPortText,
+                    onValueChange = {
+                        wolPortText = it.filter { c -> c.isDigit() }.take(5)
+                    },
+                    label = { Text("UDP 端口") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = numberKeyboard
+                )
+                ToggleRow(
+                    label = "唤醒后自动轮询等待上线（45 秒）",
+                    checked = wolAutoWait,
+                    onCheckedChange = { wolAutoWait = it }
+                )
             }
 
-            // ── 4. SSH 挂起 ─────────────────────────────
-            item {
-                GroupCard(icon = Icons.Filled.Terminal, title = "SSH 挂起设置") {
+            // 4. SSH 挂起
+            GroupCard(icon = Icons.Filled.Terminal, title = "SSH 挂起设置") {
+                TextField(
+                    value = sshHost,
+                    onValueChange = { sshHost = it },
+                    label = { Text("SSH 主机 IP") },
+                    placeholder = { Text("留空 = 跟随主机 IP") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = hostKeyboard
+                )
+                TextField(
+                    value = sshPortText,
+                    onValueChange = {
+                        sshPortText = it.filter { c -> c.isDigit() }.take(5)
+                    },
+                    label = { Text("SSH 端口") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = numberKeyboard
+                )
+                TextField(
+                    value = sshUser,
+                    onValueChange = { sshUser = it },
+                    label = { Text("用户名") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AuthOption("密码", sshAuth == SshAuth.PASSWORD) { sshAuth = SshAuth.PASSWORD }
+                    AuthOption("私钥", sshAuth == SshAuth.PRIVATE_KEY) { sshAuth = SshAuth.PRIVATE_KEY }
+                }
+                if (sshAuth == SshAuth.PASSWORD) {
                     TextField(
-                        value = sshHost,
-                        onValueChange = { sshHost = it },
-                        label = { Text("SSH 主机 IP") },
-                        placeholder = { Text("留空 = 跟随主机 IP") },
+                        value = sshPassword,
+                        onValueChange = { sshPassword = it },
+                        label = { Text("密码") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = hostKeyboard
-                    )
-                    TextField(
-                        value = sshPortText,
-                        onValueChange = {
-                            sshPortText = it.filter { c -> c.isDigit() }.take(5)
-                        },
-                        label = { Text("SSH 端口") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = numberKeyboard
-                    )
-                    TextField(
-                        value = sshUser,
-                        onValueChange = { sshUser = it },
-                        label = { Text("用户名") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AuthOption("密码", sshAuth == SshAuth.PASSWORD) { sshAuth = SshAuth.PASSWORD }
-                        AuthOption("私钥", sshAuth == SshAuth.PRIVATE_KEY) { sshAuth = SshAuth.PRIVATE_KEY }
-                    }
-                    if (sshAuth == SshAuth.PASSWORD) {
-                        TextField(
-                            value = sshPassword,
-                            onValueChange = { sshPassword = it },
-                            label = { Text("密码") },
-                            singleLine = true,
-                            visualTransformation = if (sshPwdVisible) VisualTransformation.None
-                            else PasswordVisualTransformation(),
-                            trailingIcon = {
-                                Icon(
-                                    imageVector = if (sshPwdVisible) Icons.Filled.VisibilityOff
-                                    else Icons.Filled.Visibility,
-                                    contentDescription = "显示/隐藏",
-                                    modifier = Modifier
-                                        .padding(horizontal = 8.dp)
-                                        .clickable { sshPwdVisible = !sshPwdVisible }
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    } else {
-                        TextField(
-                            value = sshKey,
-                            onValueChange = { sshKey = it },
-                            label = { Text("OpenSSH 私钥（粘贴整个文件内容）") },
-                            minLines = 3,
-                            maxLines = 6,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        TextField(
-                            value = sshKeyPass,
-                            onValueChange = { sshKeyPass = it },
-                            label = { Text("私钥 Passphrase（可选）") },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    TextField(
-                        value = sshCmd,
-                        onValueChange = { sshCmd = it },
-                        label = { Text("挂起命令") },
-                        placeholder = { Text("systemctl suspend / sudo -n systemctl suspend") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Button(
-                        onClick = {
-                            testState = TestState.Busy
-                            scope.launch {
-                                val r = SshSuspend.testConnection(draftConfig())
-                                testState = TestState.Done(r)
-                                showToast(if (r.success) "SSH 连接成功" else "SSH 连接失败")
-                            }
-                        },
-                        enabled = testState !is TestState.Busy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (testState is TestState.Busy) "测试中…" else "测试 SSH 连接")
-                    }
-                    if (testState is TestState.Done) {
-                        val done = testState as? TestState.Done
-                        if (done != null) {
-                            Text(
-                                text = "结果：${done.result.message}" +
-                                    (done.result.exitCode?.let { "（exit=$it）" } ?: ""),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (done.result.success) Color(0xFF4ADE80)
-                                else MaterialTheme.colorScheme.error
+                        visualTransformation = if (sshPwdVisible) VisualTransformation.None
+                        else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            Icon(
+                                imageVector = if (sshPwdVisible) Icons.Filled.VisibilityOff
+                                else Icons.Filled.Visibility,
+                                contentDescription = "显示/隐藏",
+                                modifier = Modifier
+                                    .padding(horizontal = 8.dp)
+                                    .clickable { sshPwdVisible = !sshPwdVisible }
                             )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    TextField(
+                        value = sshKey,
+                        onValueChange = { sshKey = it },
+                        label = { Text("OpenSSH 私钥（粘贴整个文件内容）") },
+                        minLines = 3,
+                        maxLines = 6,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextField(
+                        value = sshKeyPass,
+                        onValueChange = { sshKeyPass = it },
+                        label = { Text("私钥 Passphrase（可选）") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                TextField(
+                    value = sshCmd,
+                    onValueChange = { sshCmd = it },
+                    label = { Text("挂起命令") },
+                    placeholder = { Text("systemctl suspend / sudo -n systemctl suspend") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = {
+                        testState = TestState.Busy
+                        scope.launch {
+                            val r = SshSuspend.testConnection(draftConfig())
+                            testState = TestState.Done(r)
+                            showToast(if (r.success) "SSH 连接成功" else "SSH 连接失败")
                         }
+                    },
+                    enabled = testState !is TestState.Busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (testState is TestState.Busy) "测试中…" else "测试 SSH 连接")
+                }
+                if (testState is TestState.Done) {
+                    val done = testState as? TestState.Done
+                    if (done != null) {
+                        Text(
+                            text = "结果：${done.result.message}" +
+                                (done.result.exitCode?.let { "（exit=$it）" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (done.result.success) Color(0xFF4ADE80)
+                            else MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }
-            item { Spacer(Modifier.height(8.dp)) }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
