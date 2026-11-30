@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      平台级深色无标题栏主题：
+      - 彻底移除原生 ActionBar / TitleBar
+      - 状态栏 / 导航栏透明，画面可延伸到系统栏区域（Edge-to-Edge）
+      注意：windowLayoutInDisplayCutoutMode 需要 API 28+，写在 values-v28 中。
+    -->
+    <style name="Theme.PiRemote" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
