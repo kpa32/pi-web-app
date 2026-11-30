@@ -8,7 +8,7 @@
 
 - **在线状态探测**：每 3 秒一次 —— 优先 ICMP ping（ROM 自带 ping 时），不可用则 TCP 端口探测（默认 22）
 - **唤醒电脑**：WoL Magic Packet（UDP 广播），自动每 2 秒轮询等待上线（最长 45 秒）
-- **挂起电脑**：SSH 执行挂起命令，二次确认
+- **挂起电脑**：SSH 执行挂起命令，二次确认。默认命令 `sudo -S systemctl suspend`：polkit 禁止普通用户直接挂起，App 通过 SSH 通道把 SSH 密码写入命令 stdin 完成 sudo 认证（密码不出现在进程列表）
 - **配置区**（页面底部，即时生效）：主机 IP / 探测端口 / 唤醒 MAC / WoL 广播地址 / SSH 用户 / SSH 密码 / 挂起命令
 - **崩溃自动上报**：闪退时把完整堆栈 POST 到 `http://<主机>:18321/crash`，并保存到应用目录 `pi_remote_crash.log`
 - 挖孔屏自适应（沉浸全屏 + 挖孔安全留白），深色/浅色跟随系统
@@ -17,7 +17,7 @@
 
 - 主机 IP `192.168.2.13`，探测端口 `22`
 - 唤醒 MAC `F0:2F:74:DA:28:5C`，WoL UDP 端口 `9`，广播留空自动同网段 `.255`
-- SSH 用户 `kpa`（密码已预填），挂起命令 `systemctl suspend`
+- SSH 用户 `kpa`（密码已预填），挂起命令 `sudo -S systemctl suspend`
 
 ## 构建（GitHub Actions 云端）
 

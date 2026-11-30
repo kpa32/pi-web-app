@@ -72,7 +72,7 @@ class AppConfigRepository(context: Context) {
     }
 
     companion object {
-        private const val PREFS_VERSION = 2
+        private const val PREFS_VERSION = 3
         private const val KEY_VERSION = "prefs_version"
         private const val PREFS_NAME = "pi_remote_prefs"
         private const val KEY_HOST_IP = "host_ip"

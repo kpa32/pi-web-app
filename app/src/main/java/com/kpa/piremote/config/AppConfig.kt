@@ -58,7 +58,8 @@ data class AppConfig(
     val sshPassword: String = "aa123123",
     val sshPrivateKey: String = "",
     val sshKeyPassphrase: String = "",
-    val suspendCommand: String = "systemctl suspend"
+    /** 挂起命令（sudo -S 从 stdin 读密码，由 App 自动管道注入） */
+    val suspendCommand: String = "sudo -S systemctl suspend"
 ) {
     /** 主机 IP（去空格） */
     val host: String get() = hostIp.trim()

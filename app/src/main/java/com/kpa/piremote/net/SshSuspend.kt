@@ -62,6 +62,12 @@ object SshSuspend {
 
             channel = session.openChannel("exec") as ChannelExec
             channel.setCommand(command)
+            // 命令用到 sudo 时，把 SSH 密码管道写入 stdin（sudo -S），
+            // 避免密码出现在命令行/进程列表
+            if (command.trim().startsWith("sudo")) {
+                val inStream = java.io.ByteArrayInputStream((cfg.sshPassword + "\n").toByteArray())
+                channel.setInputStream(inStream)
+            }
             val errStream = ByteArrayOutputStream()
             channel.setErrStream(errStream)
             channel.connect(connectTimeoutMs)
@@ -77,8 +83,7 @@ object SshSuspend {
             SshResult(
                 success = true,
                 message = when {
-                    exit == 0 && errText.isEmpty() -> "命令已执行，主机可能正在挂起"
-                    exit == 0 -> "命令已执行：$errText"
+                    exit == 0 -> "命令已执行，主机可能正在挂起"
                     errText.isNotBlank() -> "命令返回异常（exit=$exit）：$errText"
                     else -> "命令已送达，未取到退出码（exit=$exit），主机可能已挂起"
                 },
