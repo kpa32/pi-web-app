@@ -24,6 +24,10 @@ class AppConfigRepository(context: Context) {
     }
 
     private fun load(): AppConfig {
+        // 配置版本变化时重置为新版默认值（用户已预配置的主机/MAC/SSH）
+        if (prefs.getInt(KEY_VERSION, 0) != PREFS_VERSION) {
+            prefs.edit().clear().putInt(KEY_VERSION, PREFS_VERSION).apply()
+        }
         val d = AppConfig()
         return AppConfig(
             hostIp = prefs.getString(KEY_HOST_IP, d.hostIp) ?: d.hostIp,
@@ -68,6 +72,8 @@ class AppConfigRepository(context: Context) {
     }
 
     companion object {
+        private const val PREFS_VERSION = 2
+        private const val KEY_VERSION = "prefs_version"
         private const val PREFS_NAME = "pi_remote_prefs"
         private const val KEY_HOST_IP = "host_ip"
         private const val KEY_PROBE_PORT = "probe_port"

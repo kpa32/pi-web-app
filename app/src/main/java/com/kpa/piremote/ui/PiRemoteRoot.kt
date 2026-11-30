@@ -12,21 +12,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Power
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,7 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kpa.piremote.config.AppConfigRepository
 import com.kpa.piremote.net.HostProbe
@@ -59,13 +62,8 @@ sealed interface WakeState {
 }
 
 /**
- * 主界面：远程电源控制台
- *
- * 顶栏（标题 + 主机 + 在线状态 + 设置）
- * ─────────────────────────────
- *   [ 唤醒电脑 ]  ← 主操作卡片（离线时高亮）
- *   [ 挂起电脑 ]  ← 次操作卡片
- *   最近操作结果
+ * 单页面 App：
+ * 顶栏 / 在线状态 / [唤醒] [挂起] 两张卡片 / 配置输入区（改动即时生效）/ 最近操作
  */
 @Composable
 fun PiRemoteRoot(repo: AppConfigRepository) {
@@ -78,7 +76,12 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
     var suspendConfirm by remember { mutableStateOf(false) }
     var suspendBusy by remember { mutableStateOf(false) }
     var lastMsg by remember { mutableStateOf<String?>(null) }
-    var settingsOpen by remember { mutableStateOf(false) }
+
+    val numberKeyboard = KeyboardOptions(
+        keyboardType = KeyboardType.Number,
+        capitalization = KeyboardCapitalization.None,
+        autoCorrect = false
+    )
 
     // ── 在线探测：每 3 秒一次（ping 优先，TCP 兜底）────────
     LaunchedEffect(cfg.host, cfg.probePort) {
@@ -90,11 +93,11 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
         }
     }
 
-    // ── 一键唤醒：发 Magic Packet → 每 2s 轮询端口 → 45s 超时 ──
+    // ── 一键唤醒：Magic Packet → 每 2s 轮询 → 45s 超时 ──
     fun startWake() {
         val c = repo.current()
         if (!c.wolConfigured) {
-            lastMsg = "未配置唤醒：请去设置填写 MAC 地址"
+            lastMsg = "未配置唤醒 MAC，请在下方填写"
             return
         }
         if (wakeJob?.isActive == true) return
@@ -149,8 +152,9 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Spacer(Modifier.height(12.dp))
 
@@ -178,18 +182,9 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (cfg.host.isBlank()) "未设置主机"
-                        else cfg.host,
+                        text = if (cfg.host.isBlank()) "未设置主机" else cfg.host,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.size(8.dp))
-                IconButton(onClick = { settingsOpen = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = "设置",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -224,19 +219,15 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
                 )
             }
 
-            // ── 唤醒卡片 ──────────────────────────────
+            // ── 唤醒 ─────────────────────────────────
             ActionCard(
                 icon = Icons.Filled.Power,
                 title = "唤醒电脑",
                 subtitle = when {
-                    waking ->
-                        "正在唤醒… ${((wakeState as WakeState.Waking).elapsedSec)} 秒"
-                    wakeState == WakeState.WakeFailed ->
-                        "上次唤醒未成功，点击重试"
-                    !cfg.wolConfigured ->
-                        "未配置 MAC · 点右上角设置"
-                    else ->
-                        "发送 Magic Packet 并等待启动"
+                    waking -> "正在唤醒… ${((wakeState as WakeState.Waking).elapsedSec)} 秒"
+                    wakeState == WakeState.WakeFailed -> "上次唤醒未成功，点击重试"
+                    !cfg.wolConfigured -> "未配置 MAC，请在下方填写"
+                    else -> "发送 Magic Packet 并等待启动"
                 },
                 enabled = !waking,
                 highlighted = isOffline && !waking,
@@ -244,13 +235,13 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
                 onClick = { startWake() }
             )
 
-            // ── 挂起卡片 ──────────────────────────────
+            // ── 挂起 ─────────────────────────────────
             ActionCard(
                 icon = Icons.Filled.Bedtime,
                 title = "挂起电脑",
                 subtitle = when {
                     suspendBusy -> "执行中…"
-                    !cfg.sshConfigured -> "未配置 SSH · 点右上角设置"
+                    !cfg.sshConfigured -> "未配置 SSH 用户/密码"
                     online == true -> cfg.suspendCommand
                     else -> "主机离线，操作不可用"
                 },
@@ -260,7 +251,54 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
                 onClick = { suspendConfirm = true }
             )
 
-            Spacer(Modifier.weight(1f))
+            // ── 配置区（改动即时保存生效）──────────────
+            Text(
+                text = "配置（改动即时生效）",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+
+            Field(
+                label = "主机 IP",
+                value = cfg.hostIp,
+                onValueChange = { v -> repo.update { c -> c.copy(hostIp = v) } }
+            )
+            Field(
+                label = "在线探测端口（TCP 兜底，默认 22）",
+                value = cfg.probePort.toString(),
+                keyboard = numberKeyboard,
+                onValueChange = { v ->
+                    val p = v.toIntOrNull()
+                    if (p != null && p in 1..65535) repo.update { c -> c.copy(probePort = p) }
+                }
+            )
+            Field(
+                label = "唤醒 MAC 地址",
+                value = cfg.wolMac,
+                onValueChange = { v -> repo.update { c -> c.copy(wolMac = v) } }
+            )
+            Field(
+                label = "WoL 广播地址（留空 = 自动同网段 .255）",
+                value = cfg.wolBroadcast,
+                onValueChange = { v -> repo.update { c -> c.copy(wolBroadcast = v) } }
+            )
+            Field(
+                label = "SSH 用户名",
+                value = cfg.sshUser,
+                onValueChange = { v -> repo.update { c -> c.copy(sshUser = v) } }
+            )
+            Field(
+                label = "SSH 密码",
+                value = cfg.sshPassword,
+                onValueChange = { v -> repo.update { c -> c.copy(sshPassword = v) } }
+            )
+            Field(
+                label = "挂起命令",
+                value = cfg.suspendCommand,
+                onValueChange = { v -> repo.update { c -> c.copy(suspendCommand = v) } }
+            )
 
             // ── 最近操作 ──────────────────────────────
             lastMsg?.let { msg ->
@@ -276,8 +314,6 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
                         text = msg,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = { lastMsg = null }) {
@@ -285,17 +321,8 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(24.dp))
         }
-    }
-
-    // ── 设置页 ───────────────────────────────────────
-    if (settingsOpen) {
-        SettingsScreen(
-            repo = repo,
-            onBack = { settingsOpen = false },
-            showToast = { lastMsg = it }
-        )
     }
 
     // ── 挂起二次确认 ──────────────────────────────────
@@ -318,6 +345,24 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
             }
         )
     }
+}
+
+/** 单行输入框 */
+@Composable
+private fun Field(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    keyboard: KeyboardOptions = KeyboardOptions.Default
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = keyboard,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 /** 主操作卡片：图标 + 标题 + 副标题（+ 进行中进度环） */
@@ -354,7 +399,7 @@ private fun ActionCard(
                         if (highlighted)
                             MaterialTheme.colorScheme.primary
                         else
-                            MaterialTheme.colorScheme.surfaceVariant,
+                            MaterialTheme.colorScheme.surfaceVariant
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -381,9 +426,7 @@ private fun ActionCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (busy) {
