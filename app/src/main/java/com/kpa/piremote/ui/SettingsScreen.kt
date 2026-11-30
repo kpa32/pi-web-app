@@ -14,15 +14,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CropDin
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Visibility
@@ -31,11 +31,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -64,7 +63,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 分组卡片式设置页：
- * 网页地址 / 显示与挖孔屏适配（即时生效）/ 局域网唤醒 (WoL) / SSH 挂起（含测试连接）
+ * 主机 / 显示与挖孔屏适配（即时生效）/ 局域网唤醒 (WoL) / SSH 挂起（含测试连接）
  */
 @Composable
 fun SettingsScreen(
@@ -72,19 +71,17 @@ fun SettingsScreen(
     onBack: () -> Unit,
     showToast: (String) -> Unit
 ) {
-    val cfg = repo.current()
+    val cfg by repo.config.collectAsState()
     val scope = rememberCoroutineScope()
 
     // ── 草稿状态（点“保存并应用”落盘；挖孔模式除外，选中即生效）──
-    var webUrl by remember { mutableStateOf(cfg.webUrl) }
+    var hostIp by remember { mutableStateOf(cfg.hostIp) }
+    var probePortText by remember { mutableStateOf(cfg.probePort.toString()) }
     var keepScreenOn by remember { mutableStateOf(cfg.keepScreenOn) }
-    var pillSize by remember { mutableStateOf(cfg.pillSizeDp) }
-    var wolEnabled by remember { mutableStateOf(cfg.wolEnabled) }
     var wolMac by remember { mutableStateOf(cfg.wolMac) }
     var wolBroadcast by remember { mutableStateOf(cfg.wolBroadcast) }
     var wolPortText by remember { mutableStateOf(cfg.wolPort.toString()) }
     var wolAutoWait by remember { mutableStateOf(cfg.wolAutoWait) }
-    var sshFollow by remember { mutableStateOf(cfg.sshHostFollowWeb) }
     var sshHost by remember { mutableStateOf(cfg.sshHost) }
     var sshPortText by remember { mutableStateOf(cfg.sshPort.toString()) }
     var sshUser by remember { mutableStateOf(cfg.sshUser) }
@@ -97,27 +94,25 @@ fun SettingsScreen(
 
     var testState by remember { mutableStateOf<TestState>(TestState.Idle) }
 
-    val urlKeyboard = KeyboardOptions(
-        keyboardType = KeyboardType.Uri,
-        capitalization = KeyboardCapitalization.None,
-        autoCorrect = false
-    )
     val numberKeyboard = KeyboardOptions(
         keyboardType = KeyboardType.Number,
         capitalization = KeyboardCapitalization.None,
         autoCorrect = false
     )
+    val hostKeyboard = KeyboardOptions(
+        keyboardType = KeyboardType.Uri,
+        capitalization = KeyboardCapitalization.None,
+        autoCorrect = false
+    )
 
     fun draftConfig(): AppConfig = cfg.copy(
-        webUrl = webUrl,
+        hostIp = hostIp,
+        probePort = probePortText.toIntOrNull() ?: cfg.probePort,
         keepScreenOn = keepScreenOn,
-        pillSizeDp = pillSize,
-        wolEnabled = wolEnabled,
         wolMac = wolMac,
         wolBroadcast = wolBroadcast,
         wolPort = wolPortText.toIntOrNull() ?: cfg.wolPort,
         wolAutoWait = wolAutoWait,
-        sshHostFollowWeb = sshFollow,
         sshHost = sshHost,
         sshPort = sshPortText.toIntOrNull() ?: cfg.sshPort,
         sshUser = sshUser,
@@ -142,7 +137,6 @@ fun SettingsScreen(
         Row(
             Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -164,21 +158,27 @@ fun SettingsScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ── 1. 网页地址 ─────────────────────────────
+            // ── 1. 主机 ─────────────────────────────────
             item {
-                GroupCard(icon = Icons.Filled.Language, title = "网页地址") {
+                GroupCard(icon = Icons.Filled.Dns, title = "主机") {
                     TextField(
-                        value = webUrl,
-                        onValueChange = { webUrl = it },
-                        label = { Text("内网 Web 地址") },
+                        value = hostIp,
+                        onValueChange = { hostIp = it },
+                        label = { Text("内网 IP") },
+                        placeholder = { Text("如 192.168.2.13") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = urlKeyboard
+                        keyboardOptions = hostKeyboard
                     )
-                    Text(
-                        text = "打开 App 即直达该地址；建议格式 http://IP:端口",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    TextField(
+                        value = probePortText,
+                        onValueChange = {
+                            probePortText = it.filter { c -> c.isDigit() }.take(5)
+                        },
+                        label = { Text("在线探测端口（TCP 连通 = 在线，默认 22）") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = numberKeyboard
                     )
                 }
             }
@@ -199,16 +199,6 @@ fun SettingsScreen(
                         label = CutoutMode.KEEP_STATUS_BAR.label
                     ) { repo.update { it.copy(cutoutMode = CutoutMode.KEEP_STATUS_BAR) } }
 
-                    Text(
-                        text = "悬浮球大小：${pillSize}dp",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Slider(
-                        value = pillSize.toFloat(),
-                        onValueChange = { pillSize = it.toInt() },
-                        valueRange = 32f..64f,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                     ToggleRow(
                         label = "保持屏幕常亮",
                         checked = keepScreenOn,
@@ -220,11 +210,6 @@ fun SettingsScreen(
             // ── 3. 局域网唤醒 (WoL) ─────────────────────
             item {
                 GroupCard(icon = Icons.Filled.Power, title = "局域网唤醒 (WoL)") {
-                    ToggleRow(
-                        label = "启用 Wake-on-LAN",
-                        checked = wolEnabled,
-                        onCheckedChange = { wolEnabled = it }
-                    )
                     TextField(
                         value = wolMac,
                         onValueChange = { wolMac = it },
@@ -246,17 +231,20 @@ fun SettingsScreen(
                         label = { Text("广播地址") },
                         placeholder = {
                             Text(
-                                if (cfg.effectiveWolBroadcast.isBlank())
+                                if (draftConfig().effectiveWolBroadcast.isBlank())
                                     "留空 = 自动同网段 .255"
-                                else "留空 = 自动 ${cfg.effectiveWolBroadcast}"
+                                else "留空 = 自动 ${draftConfig().effectiveWolBroadcast}"
                             )
                         },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = hostKeyboard
                     )
                     TextField(
                         value = wolPortText,
-                        onValueChange = { wolPortText = it.filter { c -> c.isDigit() }.take(5) },
+                        onValueChange = {
+                            wolPortText = it.filter { c -> c.isDigit() }.take(5)
+                        },
                         label = { Text("UDP 端口") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -273,22 +261,20 @@ fun SettingsScreen(
             // ── 4. SSH 挂起 ─────────────────────────────
             item {
                 GroupCard(icon = Icons.Filled.Terminal, title = "SSH 挂起设置") {
-                    ToggleRow(
-                        label = "主机跟随 Web 地址 IP（${cfg.webHost ?: "未解析"}）",
-                        checked = sshFollow,
-                        onCheckedChange = { sshFollow = it }
-                    )
                     TextField(
                         value = sshHost,
                         onValueChange = { sshHost = it },
-                        label = { Text("SSH 主机 IP（不跟随时填写）") },
+                        label = { Text("SSH 主机 IP") },
+                        placeholder = { Text("留空 = 跟随主机 IP") },
                         singleLine = true,
-                        enabled = !sshFollow,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = hostKeyboard
                     )
                     TextField(
                         value = sshPortText,
-                        onValueChange = { sshPortText = it.filter { c -> c.isDigit() }.take(5) },
+                        onValueChange = {
+                            sshPortText = it.filter { c -> c.isDigit() }.take(5)
+                        },
                         label = { Text("SSH 端口") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),

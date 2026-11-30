@@ -1,17 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 小电脑：圆角显示器 + 笑脸 + 底座，108dp 自适应图标前景（安全区内） -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 电源图标（Material Power），居中放大 -->
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:scaleX="2.2"
-        android:scaleY="2.2">
-        <path
-            android:fillColor="#4DD0E1"
-            android:pathData="M13,3h-2v10h2V3z M17.83,5.17l-1.42,1.42C17.99,7.86 19,10.26 19,12c0,3.87 -3.13,7 -7,7s-7,-3.13 -7,-7c0,-1.74 1.01,-4.14 2.58,-5.42L6.17,5.17C4.23,6.8 3,9.34 3,12c0,4.97 4.03,9 9,9s9,-4.03 9,-9c0,-2.66 -1.23,-5.2 -3.17,-6.83z" />
-    </group>
+
+    <!-- 屏幕（圆角矩形） -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M34,28 H74 Q82,28 82,36 V56 Q82,64 74,64 H34 Q26,64 26,56 V36 Q26,28 34,28 Z" />
+
+    <!-- 左眼 -->
+    <path
+        android:fillColor="#0B1020"
+        android:pathData="M43,43 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- 右眼 -->
+    <path
+        android:fillColor="#0B1020"
+        android:pathData="M65,43 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- 微笑 -->
+    <path
+        android:pathData="M42,50 Q54,59 66,50"
+        android:strokeColor="#0B1020"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <!-- 支架 -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M50,64 H58 V70 H50 Z" />
+
+    <!-- 底座 -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M43,70 H65 Q68,70 68,73 Q68,76 65,76 H43 Q40,76 40,73 Q40,70 43,70 Z" />
 </vector>
