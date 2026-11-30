@@ -42,7 +42,7 @@ object HostProbe {
                         arrayOf(ping, "-c", "1", "-W", PING_TIMEOUT_SEC.toString(), host)
                     )
                     try {
-                        p.waitFor(PING_TIMEOUT_SEC + 2, TimeUnit.SECONDS) && p.exitValue() == 0
+                        p.waitFor((PING_TIMEOUT_SEC + 2).toLong(), TimeUnit.SECONDS) && p.exitValue() == 0
                     } finally {
                         p.destroy()
                     }
