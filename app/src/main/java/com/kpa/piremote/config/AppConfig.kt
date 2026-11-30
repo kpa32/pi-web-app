@@ -57,12 +57,13 @@ data class AppConfig(
     val webPort: Int = runCatching { Uri.parse(webUrl.trim()).port }.getOrNull() ?: -1
 
     /** 生效的 WoL 广播地址 */
-    val effectiveWolBroadcast: String {
-        val manual = wolBroadcast.trim()
-        if (manual.isNotBlank()) return manual
-        val host = webHost ?: return ""
-        return host.substringBeforeLast('.').ifBlank { host } + ".255"
-    }
+    val effectiveWolBroadcast: String
+        get() {
+            val manual = wolBroadcast.trim()
+            if (manual.isNotBlank()) return manual
+            val host = webHost ?: return ""
+            return host.substringBeforeLast('.').ifBlank { host } + ".255"
+        }
 
     /** 生效的 SSH 主机 */
     val effectiveSshHost: String =

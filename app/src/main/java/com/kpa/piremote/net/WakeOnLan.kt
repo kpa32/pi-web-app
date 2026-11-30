@@ -3,6 +3,7 @@ package com.kpa.piremote.net
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 
@@ -39,8 +40,9 @@ object WakeOnLan {
             DatagramSocket().use { socket ->
                 socket.soTimeout = 3000
                 socket.broadcast = true
+                val dp = DatagramPacket(packet, packet.size, addr, port)
                 for (i in 1..count) {
-                    socket.send(packet, packet.size, addr, port)
+                    socket.send(dp)
                     if (i < count) delay(intervalMs)
                 }
             }

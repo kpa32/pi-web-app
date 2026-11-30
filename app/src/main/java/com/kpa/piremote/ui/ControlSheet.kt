@@ -18,11 +18,11 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ScreenShare
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Sleep
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.alpha
@@ -132,7 +132,7 @@ fun ControlSheet(
                     onClick = onWake
                 )
                 PowerCard(
-                    icon = Icons.Filled.Sleep,
+                    icon = Icons.Filled.Bedtime,
                     title = "挂起电脑",
                     subtitle = if (suspendBusy) "执行中…" else "SSH 远程挂起",
                     containerColor = Color(0xFF4A3A14),

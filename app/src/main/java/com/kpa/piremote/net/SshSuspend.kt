@@ -53,11 +53,11 @@ object SshSuspend {
 
             session = jsch.getSession(user, host, cfg.sshPort)
             if (cfg.sshAuth == SshAuth.PASSWORD) {
-                session.password = cfg.sshPassword // 必须在 connect 前设置
+                session.setPassword(cfg.sshPassword) // 必须在 connect 前设置
             }
-            session.setKnownHosts(null) // 不读写 known_hosts 文件（Android 上路径不可靠）
-            session.config("StrictHostKeyChecking", "no")
-            session.config("server_alive_interval", "5")
+            session.setConfig("StrictHostKeyChecking", "no")
+            session.setConfig("UserKnownHostsFile", "/dev/null")
+            session.setConfig("server_alive_interval", "5")
             session.connect(connectTimeoutMs)
 
             channel = session.openChannel("exec") as ChannelExec
@@ -66,8 +66,11 @@ object SshSuspend {
             channel.setErrStream(errStream)
             channel.connect(connectTimeoutMs)
 
-            // 命令发出后等待退出；主机挂起会直接断连
-            channel.waitForExit(execTimeoutMs)
+            // 命令发出后轮询等待退出；主机挂起会直接断连（通道关闭）
+            val deadline = System.currentTimeMillis() + execTimeoutMs
+            while (System.currentTimeMillis() < deadline && !channel.isClosed) {
+                Thread.sleep(50)
+            }
             val exit = if (channel.isClosed) channel.exitStatus else -1
             val errText = errStream.toString().trim()
 

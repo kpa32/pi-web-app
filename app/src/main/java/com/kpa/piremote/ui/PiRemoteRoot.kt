@@ -122,7 +122,7 @@ fun PiRemoteRoot(activity: MainActivity, repo: AppConfigRepository) {
     }
 
     // ── 一键唤醒：发 Magic Packet → 每 2s 轮询端口 → 通了立即进网页 ──
-    val startWake: () -> Unit = {
+    fun startWake() {
         val c = repo.current()
         if (!c.wolEnabled || !WakeOnLan.isValidMac(c.wolMac) || c.effectiveWolBroadcast.isBlank()) {
             showMsg("唤醒未配置：请先在设置里填写 MAC 地址")
@@ -218,7 +218,7 @@ fun PiRemoteRoot(activity: MainActivity, repo: AppConfigRepository) {
                     WakeOnLan.isValidMac(cfg.wolMac) &&
                     cfg.effectiveWolBroadcast.isNotBlank(),
                 wakeState = wakeState,
-                onWake = startWake,
+                onWake = { startWake() },
                 onRetry = {
                     wakeState = WakeState.Idle
                     loadState = WebLoadState.LOADING

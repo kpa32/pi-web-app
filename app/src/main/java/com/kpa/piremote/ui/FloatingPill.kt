@@ -7,9 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.onSizeChanged
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -85,7 +86,10 @@ fun FloatingPill(
     Box(
         Modifier
             .fillMaxSize()
-            .onSizeChanged { screenW = it.width.toFloat(); screenH = it.height.toFloat() }
+            .onGloballyPositioned { coords ->
+                screenW = coords.size.width.toFloat()
+                screenH = coords.size.height.toFloat()
+            }
     ) {
         Box(
             Modifier
@@ -100,32 +104,29 @@ fun FloatingPill(
                                 PointerEventType.Press -> {
                                     dragging = true
                                     movedPx = 0f
-                                    downTime = time()
-                                    lastInteract = time()
+                                    downTime = event.uptimeMillis
+                                    lastInteract = System.currentTimeMillis()
                                     idle = false
-                                    event.changes.firstOrNull()?.press()
                                 }
 
                                 PointerEventType.Move -> {
                                     if (!dragging) continue
-                                    event.changes.firstOrNull()?.let { ch ->
-                                        if (ch.isPressed || ch.previousIsPressed) {
-                                            val delta = ch.positionChange()
-                                            movedPx += hypot(delta.x, delta.y)
-                                            val nx = (offset.x + delta.x)
-                                                .coerceIn(marginPx, (screenW - pillPx - marginPx).coerceAtLeast(marginPx))
-                                            val ny = (offset.y + delta.y)
-                                                .coerceIn(marginPx, (screenH - pillPx - marginPx).coerceAtLeast(marginPx))
-                                            offset = Offset(nx, ny)
-                                            lastInteract = time()
-                                        }
+                                    val ch = event.changes.firstOrNull()
+                                    if (ch != null && (ch.pressed || ch.previousPressed)) {
+                                        val delta = ch.positionChange()
+                                        movedPx += hypot(delta.x.toDouble(), delta.y.toDouble()).toFloat()
+                                        val nx = (offset.x + delta.x)
+                                            .coerceIn(marginPx, (screenW - pillPx - marginPx).coerceAtLeast(marginPx))
+                                        val ny = (offset.y + delta.y)
+                                            .coerceIn(marginPx, (screenH - pillPx - marginPx).coerceAtLeast(marginPx))
+                                        offset = Offset(nx, ny)
+                                        lastInteract = System.currentTimeMillis()
                                     }
                                 }
 
                                 PointerEventType.Release -> {
                                     if (dragging) {
                                         dragging = false
-                                        event.changes.firstOrNull()?.release()
                                         // 贴边吸附
                                         val snapX = if (offset.x + pillPx / 2 > screenW / 2) {
                                             screenW - pillPx - marginPx
@@ -134,10 +135,10 @@ fun FloatingPill(
                                         }
                                         offset = Offset(snapX, offset.y)
                                         onDocked(snapX > screenW / 2, (offset.y + pillPx / 2) / screenH)
-                                        lastInteract = time()
+                                        lastInteract = System.currentTimeMillis()
                                         idle = false
                                         // 轻点（时间短 + 位移小）= 打开控制面板
-                                        if (time() - downTime < 350 && movedPx < 24f) {
+                                        if (event.uptimeMillis - downTime < 350 && movedPx < 24f) {
                                             onClick()
                                         }
                                     }

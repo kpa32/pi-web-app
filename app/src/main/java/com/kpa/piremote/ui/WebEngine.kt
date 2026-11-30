@@ -4,8 +4,6 @@ import android.app.Activity
 import android.app.DownloadManager
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -13,6 +11,7 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.DownloadListener
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResult
 
@@ -22,7 +21,7 @@ import androidx.activity.result.ActivityResult
  * - onShowFileChooser：系统文件选择器上传
  * - DownloadListener：系统 DownloadManager 下载
  */
-class WebEngine(activity: Activity) {
+class WebEngine(private val activity: Activity) {
 
     val webView: WebView
 
@@ -39,7 +38,7 @@ class WebEngine(activity: Activity) {
                 allowFileAccess = true
                 allowContentAccess = true
                 mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                useWideViewport = true
+                useWideViewPort = true
                 loadWithOverviewMode = true
                 cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
                 mediaPlaybackRequiresUserGesture = false
@@ -79,27 +78,28 @@ class WebEngine(activity: Activity) {
                     if (callback == null) return false
                     FileChooserRouter.pending = callback
                     val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                        addCategory(Intent.CATEGORY_MULTIPLE_CHOICE)
                         type = "*/*"
                     }
-                    val launched = FileChooserRouter.launcher?.launch(intent) ?: false
+                    val launched = FileChooserRouter.launcher?.invoke(intent) ?: false
                     if (!launched) {
                         FileChooserRouter.pending?.onReceiveValue(arrayOf())
                         FileChooserRouter.pending = null
                     }
                     return true
                 }
-
-                override fun onCancelShowFileChooser() {
-                    FileChooserRouter.pending?.onReceiveValue(arrayOf())
-                    FileChooserRouter.pending = null
-                }
             }
 
-            downloadListener =
-                { url, userAgent, contentDisposition, _, _ ->
+            setDownloadListener(object : DownloadListener {
+                override fun onDownloadStart(
+                    url: String,
+                    userAgent: String,
+                    contentDisposition: String,
+                    mimeType: String,
+                    contentLength: Long
+                ) {
                     enqueueDownload(url, userAgent, contentDisposition)
                 }
+            })
         }
     }
 
@@ -138,15 +138,7 @@ class WebEngine(activity: Activity) {
             request.setNotificationVisibility(
                 DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
             )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-            } else {
-                @Suppress("DEPRECATION")
-                request.setDestinationInExternalStorageDir(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    fileName
-                )
-            }
+            // 不指定 destination：系统默认存入下载目录（全 API 级别兼容）
             dm.enqueue(request)
         } catch (_: Exception) {
             // 下载失败不干扰主流程

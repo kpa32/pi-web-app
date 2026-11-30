@@ -1,6 +1,5 @@
 package com.kpa.piremote
 
-import android.graphics.Insets
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -8,6 +7,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
 
         // 消费 ime 后继续下发（而不是返回 CONSUMED），避免 WebView 键盘留白异常
         WindowInsetsCompat.Builder(insets)
-            .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets(0, 0, 0, 0))
             .build()
     }
 

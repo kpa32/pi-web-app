@@ -48,7 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -362,14 +362,16 @@ fun SettingsScreen(
                         Text(if (testState is TestState.Busy) "测试中…" else "测试 SSH 连接")
                     }
                     if (testState is TestState.Done) {
-                        val t = testState
-                        Text(
-                            text = "结果：${t.result.message}" +
-                                (t.result.exitCode?.let { "（exit=$it）" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (t.result.success) Color(0xFF4ADE80)
-                            else MaterialTheme.colorScheme.error
-                        )
+                        val done = testState as? TestState.Done
+                        if (done != null) {
+                            Text(
+                                text = "结果：${done.result.message}" +
+                                    (done.result.exitCode?.let { "（exit=$it）" } ?: ""),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (done.result.success) Color(0xFF4ADE80)
+                                else MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }

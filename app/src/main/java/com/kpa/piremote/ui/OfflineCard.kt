@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,9 +54,11 @@ fun OfflineCard(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    Color(0x000B1014),
-                    Color(0xE60B1014),
-                    Color(0x000B1014)
+                    listOf(
+                        Color(0x000B1014),
+                        Color(0xE60B1014),
+                        Color(0x000B1014)
+                    )
                 )
             )
     ) {
@@ -67,8 +68,8 @@ fun OfflineCard(
                 .fillMaxWidth()
                 .padding(horizontal = 28.dp)
                 .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)),
-            padding = PaddingValues(28.dp),
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
