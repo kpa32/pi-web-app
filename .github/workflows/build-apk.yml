@@ -32,6 +32,27 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      # ── 发布到 GitHub Releases（固定 tag v1.0.0，每次 push 覆盖更新 APK）──
+      - name: Publish to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: PiRemote v1.0.0
+          body: |
+            局域网远程电源控制 App（Android，Kotlin + Jetpack Compose）
+
+            - 一键唤醒：WoL Magic Packet 依次发往受限广播 / 子网广播 / 目标 IP 单播
+            - 一键挂起：SSH 执行 `sudo -S systemctl suspend`
+            - 在线状态探测（ICMP/TCP）、崩溃自动上报、挖孔屏自适应
+          files: app/build/outputs/apk/debug/*.apk
+          draft: false
+          prerelease: false
+          fail_on_missing_files: false
+          exist-ok: true
+          overwrite: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       # ── 可选：Release 签名构建 ─────────────────────────────────────────
       # 以后如需上架 / 自签名 Release 包：
       #   1. 本地生成 keystore：
