@@ -21,11 +21,13 @@ object WakeOnLan {
 
     /**
      * 发送 Magic Packet：6 字节 0xFF + 16 次重复的 6 字节 MAC。
-     * 默认连续发 [count] 次（间隔 [intervalMs] ms），提高局域网丢包下的成功率。
+     * 依次发往 [targets] 中的每个目的地址，每个地址连续发 [count] 次（间隔 [intervalMs] ms）。
+     * 推荐目标顺序：255.255.255.255（受限广播）→ 子网广播 → 目标主机 IP（单播兜底），
+     * 兼容不转发定向广播的 Wi-Fi AP 场景。
      */
     suspend fun send(
         mac: String,
-        broadcastIp: String,
+        targets: List<String>,
         port: Int,
         count: Int = 3,
         intervalMs: Long = 150
@@ -36,14 +38,21 @@ object WakeOnLan {
             val packet = ByteArray(6 + 16 * 6)
             for (i in 0 until 6) packet[i] = 0xFF.toByte()
             for (r in 0 until 16) System.arraycopy(macBytes, 0, packet, 6 + r * 6, 6)
-            val addr = InetAddress.getByName(broadcastIp)
+            val dests = targets
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .map { InetAddress.getByName(it) }
+            require(dests.isNotEmpty()) { "唤醒目的地址无效" }
             DatagramSocket().use { socket ->
                 socket.soTimeout = 3000
                 socket.broadcast = true
-                val dp = DatagramPacket(packet, packet.size, addr, port)
-                for (i in 1..count) {
-                    socket.send(dp)
-                    if (i < count) delay(intervalMs)
+                for (addr in dests) {
+                    val dp = DatagramPacket(packet, packet.size, addr, port)
+                    for (i in 1..count) {
+                        socket.send(dp)
+                        if (i < count) delay(intervalMs)
+                    }
                 }
             }
         }

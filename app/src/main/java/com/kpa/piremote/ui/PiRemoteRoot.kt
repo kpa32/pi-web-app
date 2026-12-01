@@ -104,7 +104,13 @@ fun PiRemoteRoot(repo: AppConfigRepository) {
         wakeJob = scope.launch {
             wakeState = WakeState.Waking(0)
             lastMsg = null
-            val sent = WakeOnLan.send(c.wolMac, c.effectiveWolBroadcast, c.wolPort)
+            // 依次发往：受限广播（AP 必转发）→ 子网广播 → 目标主机 IP（单播兜底）
+            val targets = buildList {
+                add("255.255.255.255")
+                if (c.effectiveWolBroadcast.isNotBlank()) add(c.effectiveWolBroadcast)
+                if (c.host.isNotBlank()) add(c.host)
+            }
+            val sent = WakeOnLan.send(c.wolMac, targets, c.wolPort)
             if (sent.isFailure) {
                 wakeState = WakeState.WakeFailed
                 lastMsg = "唤醒包发送失败：${sent.exceptionOrNull()?.message}"
